@@ -12,7 +12,7 @@ import { TriageClassifier, TriageInput } from './triage-classifier';
  * guarantees the response parses and the enums hold) and it documents the
  * contract — the same closed vocabularies consumers see in @app/contracts.
  */
-const TRIAGE_SCHEMA = {
+export const TRIAGE_SCHEMA = {
   type: 'object',
   properties: {
     category: { type: 'string', enum: [...TRIAGE_CATEGORIES] },
@@ -26,7 +26,7 @@ const TRIAGE_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-const SYSTEM_PROMPT = `You triage maintenance requests for residential properties.
+export const SYSTEM_PROMPT = `You triage maintenance requests for residential properties.
 Classify each request into a category and an urgency level.
 Urgency guidance: "emergency" means active danger or damage in progress (gas leak, flooding, no heat in winter); "high" means the home is significantly impaired; "medium" means inconvenient but livable; "low" means cosmetic or routine.
 The tenant-reported priority is a hint, not ground truth — tenants overstate and understate.`;
