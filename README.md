@@ -1,3 +1,56 @@
+# propflow-llm-providers
+
+> Fork of [mhayk/propflow](https://github.com/mhayk/propflow) (MIT). The architecture, services, messaging, tests and docs below are the original author's work. This fork adds one feature, described here.
+
+## What I added
+
+**A pluggable LLM provider for AI triage, with a free local option (Ollama).**
+
+The original triage step called the paid Anthropic API only. I added a second classifier that talks to a local [Ollama](https://ollama.com) server, and a setting that chooses between them at startup. The rest of the system did not need to change, because triage was already built around a shared `TriageClassifier` interface.
+
+Changes, all in `apps/work-orders-service/src/triage/`:
+
+- `ollama-triage.classifier.ts` (new): calls Ollama's `/api/chat` endpoint, asks for JSON that matches the existing triage schema, and validates the category and urgency against the allowed values before using them. Any failure, timeout or invalid answer degrades to "no classification", the same as the Anthropic classifier, so triage never breaks the event flow.
+- `triage.module.ts`: picks the classifier from `LLM_PROVIDER` when the app starts. The default is still Anthropic.
+- `anthropic-triage.classifier.ts`: the prompt and JSON schema are now exported so both classifiers share one definition.
+- `.env.example`: documents the new settings.
+
+## Run it for free with Ollama
+
+```bash
+# 1. Install Ollama (ollama.com), then pull a small model
+ollama pull llama3.2:1b
+
+# 2. Start the infrastructure and install dependencies
+cp .env.example .env
+docker compose up -d
+npm install
+
+# 3. Start the work-orders service with the local provider
+LLM_PROVIDER=ollama OLLAMA_MODEL=llama3.2:1b npm run start:dev work-orders-service
+```
+
+Then start the other services (see "Getting started" below) and run `npm run demo`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_PROVIDER` | `anthropic` | `anthropic` or `ollama` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Where the Ollama server runs |
+| `OLLAMA_MODEL` | `llama3.2:1b` | Which local model to use |
+| `OLLAMA_TIMEOUT_MS` | `60000` | Per-request timeout |
+
+## Observations and limitations
+
+- I tested with `llama3.2:1b` on an 8 GB MacBook. Triage completed in about 7 seconds per work order.
+- A 1B model is not reliable for this task. On the demo request ("strong smell of gas in the kitchen and the boiler is dead in winter") it returned category `appliance` and urgency `medium`, where `emergency` would be the right answer. Larger models or the hosted API should do better.
+- I have not yet measured accuracy across a labeled set of work orders. That is the next step.
+
+## License and credit
+
+The original project is MIT licensed, and the license file is kept in this repository. Credit for the platform goes to [mhayk](https://github.com/mhayk).
+
+---
+
 # PropFlow
 
 <p align="center">
